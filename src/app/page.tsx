@@ -25,18 +25,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@mantine/form";
 import { useEffect, useState, useSyncExternalStore } from "react";
-
-type BloodPressureRecord = {
-  id: string;
-  recordDate: string;
-  systolic: number;
-  diastolic: number;
-  breakfast: string;
-  lunch: string;
-  dinner: string;
-  legacyMeals: string;
-  notes: string;
-};
+import type { BloodPressureRecord } from "@/lib/record-types";
 
 type RecordFormValues = {
   recordDate: string;

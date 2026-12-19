@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const recordIdSchema = z.uuid();
+
 export const recordInputSchema = z
   .object({
     recordDate: z.iso.date(),
