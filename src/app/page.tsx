@@ -2,6 +2,7 @@
 
 import {
   Alert,
+  ActionIcon,
   AppShell,
   Badge,
   Box,
@@ -11,6 +12,7 @@ import {
   Divider,
   Group,
   NumberInput,
+  Modal,
   SimpleGrid,
   Skeleton,
   Stack,
@@ -87,6 +89,23 @@ async function saveRecord(values: RecordFormValues) {
   return (await response.json()) as BloodPressureRecord;
 }
 
+async function updateRecord(id: string, values: RecordFormValues) {
+  const response = await fetch(`/api/records/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...values,
+      systolic: Number(values.systolic),
+      diastolic: Number(values.diastolic),
+    }),
+  });
+  if (!response.ok) {
+    const body = (await response.json()) as { error?: string };
+    throw new Error(body.error ?? "記録を更新できませんでした。");
+  }
+  return (await response.json()) as BloodPressureRecord;
+}
+
 async function deleteRecord(id: string) {
   const response = await fetch(`/api/records/${id}`, { method: "DELETE" });
   if (!response.ok) {
@@ -96,8 +115,10 @@ async function deleteRecord(id: string) {
 
 function RecordForm({
   onSaved,
+  record,
 }: {
   onSaved: (record: BloodPressureRecord) => void;
+  record?: BloodPressureRecord;
 }) {
   const [saveError, setSaveError] = useState("");
   const today = useLocalDate();
@@ -105,13 +126,13 @@ function RecordForm({
   const form = useForm<RecordFormValues>({
     mode: "controlled",
     initialValues: {
-      recordDate: today,
-      systolic: "",
-      diastolic: "",
-      breakfast: "",
-      lunch: "",
-      dinner: "",
-      notes: "",
+      recordDate: record?.recordDate ?? today,
+      systolic: record?.systolic ?? "",
+      diastolic: record?.diastolic ?? "",
+      breakfast: record?.breakfast ?? "",
+      lunch: record?.lunch ?? "",
+      dinner: record?.dinner ?? "",
+      notes: record?.notes ?? "",
     },
     validate: {
       recordDate: (value) =>
@@ -128,19 +149,22 @@ function RecordForm({
   });
 
   useEffect(() => {
-    if (today) {
+    if (today && !record) {
       form.setFieldValue("recordDate", today);
     }
-  }, [form, today]);
+  }, [form, record, today]);
 
   const mutation = useMutation({
-    mutationFn: saveRecord,
-    onSuccess: async (record) => {
+    mutationFn: (values: RecordFormValues) =>
+      record ? updateRecord(record.id, values) : saveRecord(values),
+    onSuccess: async (savedRecord) => {
       await queryClient.invalidateQueries({ queryKey: ["records"] });
-      form.reset();
-      form.setFieldValue("recordDate", localDateString());
+      if (!record) {
+        form.reset();
+        form.setFieldValue("recordDate", localDateString());
+      }
       setSaveError("");
-      onSaved(record);
+      onSaved(savedRecord);
     },
     onError: (error) => setSaveError(error.message),
   });
@@ -219,7 +243,7 @@ function RecordForm({
           </Alert>
         )}
         <Button type="submit" loading={mutation.isPending} fullWidth>
-          記録を保存
+          {record ? "変更を保存" : "記録を保存"}
         </Button>
       </Stack>
     </form>
@@ -426,6 +450,7 @@ function BloodPressureChart() {
 
 function RecordHistory() {
   const [deleteError, setDeleteError] = useState("");
+  const [editingRecord, setEditingRecord] = useState<BloodPressureRecord | null>(null);
   const today = useLocalDate();
   const query = useQuery({
     queryKey: ["records"],
@@ -454,6 +479,20 @@ function RecordHistory() {
           {deleteError}
         </Alert>
       )}
+      <Modal
+        opened={editingRecord !== null}
+        onClose={() => setEditingRecord(null)}
+        title="記録を編集"
+        centered
+      >
+        {editingRecord && (
+          <RecordForm
+            key={editingRecord.id}
+            record={editingRecord}
+            onSaved={() => setEditingRecord(null)}
+          />
+        )}
+      </Modal>
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <Card className="stat-card" padding="lg" radius="lg" withBorder>
           <Text c="dimmed" size="sm">
@@ -563,19 +602,59 @@ function RecordHistory() {
                         )}
                     </Table.Td>
                     <Table.Td>
-                      <Button
-                        variant="subtle"
-                        color="red"
-                        size="xs"
-                        loading={deleteMutation.isPending && deleteMutation.variables === record.id}
-                        onClick={() => {
-                          if (window.confirm(`${record.recordDate}の記録を削除しますか？`)) {
-                            deleteMutation.mutate(record.id);
-                          }
-                        }}
-                      >
-                        削除
-                      </Button>
+                      <Group gap="xs" wrap="nowrap">
+                        <ActionIcon
+                          variant="light"
+                          color="teal"
+                          aria-label={`${record.recordDate}の記録を編集`}
+                          title="編集"
+                          onClick={() => setEditingRecord(record)}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                          </svg>
+                        </ActionIcon>
+                        <ActionIcon
+                          variant="light"
+                          color="red"
+                          aria-label={`${record.recordDate}の記録を削除`}
+                          title="削除"
+                          loading={deleteMutation.isPending && deleteMutation.variables === record.id}
+                          onClick={() => {
+                            if (window.confirm(`${record.recordDate}の記録を削除しますか？`)) {
+                              deleteMutation.mutate(record.id);
+                            }
+                          }}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="m19 6-1 14H6L5 6" />
+                            <path d="M10 11v5M14 11v5" />
+                          </svg>
+                        </ActionIcon>
+                      </Group>
                     </Table.Td>
                   </Table.Tr>
                 ))}
