@@ -1,49 +1,89 @@
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html {
-  height: 100%;
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+  --page-bg: #f4f8f6;
+  --ink: #20302b;
+  --accent: #2f806f;
+  --accent-soft: #e6f3ef;
 }
 
 * {
   box-sizing: border-box;
-  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
   margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(216, 240, 230, 0.6), transparent 34rem),
+    var(--page-bg);
+  font-family: Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+button,
+input,
+textarea {
+  font: inherit;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+.app-header {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid #e8efeb;
+  backdrop-filter: blur(14px);
+}
+
+.app-main {
+  min-height: calc(100vh - 72px);
+}
+
+.brand-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: 19px;
+}
+
+.page-title {
+  letter-spacing: 0.03em;
+}
+
+.entry-card,
+.history-card,
+.stat-card,
+.auth-card {
+  border-color: #e5ede9;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 12px 36px rgba(34, 71, 58, 0.045);
+}
+
+.auth-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(216, 240, 230, 0.75), transparent 34rem),
+    var(--page-bg);
+}
+
+.auth-card {
+  width: min(100%, 560px);
+}
+
+.reading-cell {
+  white-space: nowrap;
+}
+
+@media (max-width: 48em) {
+  .app-main {
+    min-height: calc(100vh - 72px);
   }
 }
