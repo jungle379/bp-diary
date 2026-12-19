@@ -5,7 +5,9 @@ export const recordInputSchema = z
     recordDate: z.iso.date(),
     systolic: z.number().int().min(50).max(300),
     diastolic: z.number().int().min(30).max(200),
-    meals: z.string().max(1000),
+    breakfast: z.string().max(1000),
+    lunch: z.string().max(1000),
+    dinner: z.string().max(1000),
     notes: z.string().max(2000),
   })
   .refine((record) => record.systolic > record.diastolic, {

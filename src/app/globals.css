@@ -58,24 +58,75 @@ textarea {
 .entry-card,
 .history-card,
 .stat-card,
-.auth-card {
+.chart-card {
   border-color: #e5ede9;
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 12px 36px rgba(34, 71, 58, 0.045);
 }
 
-.auth-page {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: 24px;
-  background:
-    radial-gradient(ellipse at 50% 20%, rgba(216, 240, 230, 0.75), transparent 34rem),
-    var(--page-bg);
+.chart-scroll {
+  overflow-x: auto;
 }
 
-.auth-card {
-  width: min(100%, 560px);
+.blood-pressure-chart {
+  display: block;
+  width: 100%;
+  min-width: 620px;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-grid-line {
+  stroke: #e6eeea;
+  stroke-width: 1;
+}
+
+.chart-grid-vertical {
+  stroke-dasharray: 3 5;
+}
+
+.chart-axis-label {
+  fill: #71817a;
+  font-size: 12px;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-line-systolic,
+.chart-point-systolic {
+  stroke: #2f806f;
+  fill: #2f806f;
+}
+
+.chart-line-diastolic,
+.chart-point-diastolic {
+  stroke: #d97742;
+  fill: #d97742;
+}
+
+.chart-point {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.chart-legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.chart-legend-systolic {
+  background: #2f806f;
+}
+
+.chart-legend-diastolic {
+  background: #d97742;
 }
 
 .reading-cell {

@@ -17,6 +17,18 @@ const schema = await readFile(new URL("../db/schema.sql", import.meta.url), "utf
 const database = createClient({ url, authToken });
 try {
   await database.executeMultiple(schema);
+
+  const tableInfo = await database.execute("PRAGMA table_info(blood_pressure_records)");
+  const columns = new Set(tableInfo.rows.map((row) => String(row.name)));
+
+  for (const column of ["breakfast", "lunch", "dinner"]) {
+    if (!columns.has(column)) {
+      await database.execute(
+        `ALTER TABLE blood_pressure_records ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`
+      );
+    }
+  }
+
   console.log("Turso schema initialized.");
 } finally {
   database.close();

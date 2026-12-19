@@ -1,4 +1,3 @@
-import { ClerkProvider } from "@clerk/nextjs";
 import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from "@mantine/core";
 import type { Metadata } from "next";
 import { QueryProvider } from "./providers";
@@ -17,11 +16,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ColorSchemeScript defaultColorScheme="light" />
       </head>
       <body>
-        <ClerkProvider>
-          <MantineProvider>
-            <QueryProvider>{children}</QueryProvider>
-          </MantineProvider>
-        </ClerkProvider>
+        <MantineProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </MantineProvider>
       </body>
     </html>
   );

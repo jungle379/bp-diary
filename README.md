@@ -1,6 +1,6 @@
 # からだ日記
 
-Next.js、Mantine、TanStack Query、Clerk、Turso を使った血圧・食事記録アプリです。記録は日付ごとに保存され、ClerkのユーザーIDで分離されます。
+Next.js、Mantine、TanStack Query、Turso を使った個人用の血圧・食事記録アプリです。上・下の血圧、朝食・昼食・夕食、備考を日付ごとに保存し、月ごとの折れ線グラフで確認できます。
 
 ## ローカル起動
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Clerkの開発用キーはこの作業環境の `.env.local` に作成されています。GitHubからクローンした場合は、Clerk DashboardのAPI Keysからキーを取得し、Tursoの認証情報とあわせて `.env.local` に設定してください（`.env.local` はGit管理対象外です）。
+Tursoの認証情報を `.env.local` に設定してください（`.env.local` はGit管理対象外です）。
 
 ```dotenv
 TURSO_DATABASE_URL=libsql://your-database-your-org.turso.io
@@ -28,20 +28,17 @@ Tursoでデータベースを作成してURLと認証トークンを `.env.local
 npm run db:init
 ```
 
-テーブル定義は `db/schema.sql` にあります。各APIはログインを確認し、読み書き時に必ず本人のClerkユーザーIDで絞り込みます。
+テーブル定義は `db/schema.sql` にあります。個人用アプリのため、アプリ自体にはログイン機能がありません。データを保護するため、VercelのProject Settings → Deployment ProtectionでPreviewとProductionのデプロイを保護し、本人だけがアクセスできるようにしてください。保護を有効にしない場合、公開URLを知っている人が記録を閲覧・追加・削除できます。
+`npm run db:init` は朝食・昼食・夕食の列を追加するため、既存データを保持したまま再実行できます。以前の「食事」欄は履歴で旧記録として表示されます。
 
 ## Vercelデプロイ
 
-GitHubリポジトリをVercelへインポートし、次の環境変数をProduction/Preview/Developmentへ登録してください。
+GitHubリポジトリをVercelへインポートし、次の環境変数を登録してください。
 
-- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-- `CLERK_SECRET_KEY`
-- `NEXT_PUBLIC_CLERK_SIGN_IN_URL` (`/sign-in`)
-- `NEXT_PUBLIC_CLERK_SIGN_UP_URL` (`/sign-up`)
 - `TURSO_DATABASE_URL`
 - `TURSO_AUTH_TOKEN`
 
-Clerk Dashboardで本番用の許可ドメインとリダイレクトURLを設定します。環境変数を登録したあと再デプロイしてください。
+環境変数を登録したあと再デプロイしてください。VercelのDeployment ProtectionはPreviewとProductionの両方に設定してください。
 
 ## チェック
 

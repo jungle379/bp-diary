@@ -11,7 +11,6 @@
     "db:init": "node scripts/init-db.mjs"
   },
   "dependencies": {
-    "@clerk/nextjs": "^7.15.3",
     "@libsql/client": "^0.18.0",
     "@mantine/core": "^9.9.1",
     "@mantine/form": "^9.9.1",

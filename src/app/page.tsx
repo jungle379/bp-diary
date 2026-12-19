@@ -20,22 +20,19 @@ import {
   Textarea,
   Title,
 } from "@mantine/core";
-import {
-  SignInButton,
-  SignUpButton,
-  UserButton,
-  useAuth,
-} from "@clerk/nextjs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@mantine/form";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type BloodPressureRecord = {
   id: string;
   recordDate: string;
   systolic: number;
   diastolic: number;
-  meals: string;
+  breakfast: string;
+  lunch: string;
+  dinner: string;
+  legacyMeals: string;
   notes: string;
 };
 
@@ -43,7 +40,9 @@ type RecordFormValues = {
   recordDate: string;
   systolic: string | number;
   diastolic: string | number;
-  meals: string;
+  breakfast: string;
+  lunch: string;
+  dinner: string;
   notes: string;
 };
 
@@ -54,8 +53,17 @@ function localDateString(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
-async function getRecords(): Promise<BloodPressureRecord[]> {
-  const response = await fetch("/api/records");
+function useLocalDate() {
+  return useSyncExternalStore(
+    () => () => {},
+    localDateString,
+    () => ""
+  );
+}
+
+async function getRecords(month?: string): Promise<BloodPressureRecord[]> {
+  const url = month ? `/api/records?month=${encodeURIComponent(month)}` : "/api/records";
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error("記録を読み込めませんでした。時間をおいて再度お試しください。");
   }
@@ -86,48 +94,23 @@ async function deleteRecord(id: string) {
   }
 }
 
-function SignedOutPanel() {
-  return (
-    <Card className="auth-card" padding="xl" radius="lg" withBorder>
-      <Stack align="center" gap="md">
-        <Text size="3rem" aria-hidden="true">
-          ♡
-        </Text>
-        <Title order={2} ta="center">
-          あなたの毎日を、やさしく記録
-        </Title>
-        <Text c="dimmed" ta="center" maw={420}>
-          血圧・食事・メモを日ごとに記録できます。記録はアカウントごとに管理されます。
-        </Text>
-        <Group mt="sm">
-          <SignInButton>
-            <Button variant="default" size="md">
-              ログイン
-            </Button>
-          </SignInButton>
-          <SignUpButton>
-            <Button size="md">アカウントを作成</Button>
-          </SignUpButton>
-        </Group>
-      </Stack>
-    </Card>
-  );
-}
-
 function RecordForm({
   onSaved,
 }: {
   onSaved: (record: BloodPressureRecord) => void;
 }) {
   const [saveError, setSaveError] = useState("");
+  const today = useLocalDate();
   const queryClient = useQueryClient();
   const form = useForm<RecordFormValues>({
     mode: "controlled",
     initialValues: {
-      recordDate: localDateString(),
+      recordDate: today,
       systolic: "",
       diastolic: "",
-      meals: "",
+      breakfast: "",
+      lunch: "",
+      dinner: "",
       notes: "",
     },
     validate: {
@@ -143,6 +126,12 @@ function RecordForm({
           : "30〜200の整数を入力してください",
     },
   });
+
+  useEffect(() => {
+    if (today) {
+      form.setFieldValue("recordDate", today);
+    }
+  }, [form, today]);
 
   const mutation = useMutation({
     mutationFn: saveRecord,
@@ -171,7 +160,7 @@ function RecordForm({
         <TextInput
           label="記録日"
           type="date"
-          max={localDateString()}
+          max={today || undefined}
           {...form.getInputProps("recordDate")}
         />
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
@@ -197,11 +186,25 @@ function RecordForm({
           />
         </SimpleGrid>
         <Textarea
-          label="食事"
-          placeholder="例：朝食、昼食、夕食など"
+          label="朝食"
+          placeholder="朝食の内容"
           minRows={2}
           maxLength={1000}
-          {...form.getInputProps("meals")}
+          {...form.getInputProps("breakfast")}
+        />
+        <Textarea
+          label="昼食"
+          placeholder="昼食の内容"
+          minRows={2}
+          maxLength={1000}
+          {...form.getInputProps("lunch")}
+        />
+        <Textarea
+          label="夕食"
+          placeholder="夕食の内容"
+          minRows={2}
+          maxLength={1000}
+          {...form.getInputProps("dinner")}
         />
         <Textarea
           label="備考"
@@ -223,12 +226,210 @@ function RecordForm({
   );
 }
 
+function changeMonth(month: string, offset: number) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const date = new Date(Date.UTC(year, monthNumber - 1 + offset, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function BloodPressureChart() {
+  const today = useLocalDate();
+  const currentMonth = today.slice(0, 7);
+  const [selectedMonth, setSelectedMonth] = useState("");
+  const month = selectedMonth || currentMonth;
+  const query = useQuery({
+    queryKey: ["records", "month", month],
+    queryFn: () => getRecords(month),
+    enabled: Boolean(month),
+  });
+  if (!month) {
+    return (
+      <Card className="chart-card" padding="xl" radius="lg" withBorder>
+        <Skeleton h={300} />
+      </Card>
+    );
+  }
+  const records = query.data ?? [];
+  const [year, monthNumber] = month.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const width = 760;
+  const height = 300;
+  const left = 52;
+  const right = 18;
+  const top = 20;
+  const bottom = 42;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const values = records.flatMap((record) => [record.systolic, record.diastolic]);
+  const minValue = values.length
+    ? Math.floor((Math.min(...values) - 10) / 10) * 10
+    : 40;
+  const maxValue = values.length
+    ? Math.ceil((Math.max(...values) + 10) / 10) * 10
+    : 200;
+  const valueRange = Math.max(maxValue - minValue, 10);
+  const xForDay = (day: number) => left + ((day - 1) / Math.max(daysInMonth - 1, 1)) * plotWidth;
+  const yForValue = (value: number) =>
+    top + ((maxValue - value) / valueRange) * plotHeight;
+  const pathFor = (key: "systolic" | "diastolic") =>
+    records
+      .map((record, index) => {
+        const x = xForDay(Number(record.recordDate.slice(-2)));
+        const y = yForValue(record[key]);
+        return `${index === 0 ? "M" : "L"} ${x} ${y}`;
+      })
+      .join(" ");
+  const tickDays = [...new Set([1, 5, 10, 15, 20, 25, daysInMonth])];
+  const tickValues = Array.from({ length: 5 }, (_, index) =>
+    Math.round(maxValue - (valueRange * index) / 4)
+  );
+  const monthLabel = new Intl.DateTimeFormat("ja-JP", {
+    year: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${month}-01T00:00:00Z`));
+
+  return (
+    <Card className="chart-card" padding="xl" radius="lg" withBorder>
+      <Group justify="space-between" mb="md">
+        <div>
+          <Title order={2}>月ごとの血圧</Title>
+          <Text c="dimmed" size="sm" mt={4}>
+            1か月分の上・下の血圧（mmHg）
+          </Text>
+        </div>
+        <Group gap="xs">
+          <Button
+            variant="default"
+            size="xs"
+            aria-label="前の月"
+            onClick={() => setSelectedMonth((value) => changeMonth(value || month, -1))}
+          >
+            ‹
+          </Button>
+          <Text fw={600} aria-live="polite">
+            {monthLabel}
+          </Text>
+          <Button
+            variant="default"
+            size="xs"
+            aria-label="次の月"
+            disabled={month >= currentMonth}
+            onClick={() => setSelectedMonth((value) => changeMonth(value || month, 1))}
+          >
+            ›
+          </Button>
+        </Group>
+      </Group>
+      <Group gap="lg" mb="sm" role="list" aria-label="グラフの凡例">
+        <Group gap="xs" role="listitem">
+          <span className="chart-legend-dot chart-legend-systolic" aria-hidden="true" />
+          <Text size="sm">上の血圧</Text>
+        </Group>
+        <Group gap="xs" role="listitem">
+          <span className="chart-legend-dot chart-legend-diastolic" aria-hidden="true" />
+          <Text size="sm">下の血圧</Text>
+        </Group>
+      </Group>
+      {query.isLoading ? (
+        <Skeleton h={300} />
+      ) : query.isError ? (
+        <Alert color="red" title="グラフを表示できません">
+          {query.error.message}
+        </Alert>
+      ) : records.length === 0 ? (
+        <Text c="dimmed" ta="center" py="xl">
+          この月の記録はありません。
+        </Text>
+      ) : (
+        <div className="chart-scroll">
+          <svg
+            className="blood-pressure-chart"
+            viewBox={`0 0 ${width} ${height}`}
+            role="img"
+            aria-label={`${monthLabel}の血圧記録。上の血圧と下の血圧を日ごとに表示しています。`}
+          >
+            {tickValues.map((value) => {
+              const y = yForValue(value);
+              return (
+                <g key={value}>
+                  <line
+                    x1={left}
+                    y1={y}
+                    x2={width - right}
+                    y2={y}
+                    className="chart-grid-line"
+                  />
+                  <text x={left - 10} y={y + 4} textAnchor="end" className="chart-axis-label">
+                    {value}
+                  </text>
+                </g>
+              );
+            })}
+            {tickDays.map((day) => {
+              const x = xForDay(day);
+              return (
+                <g key={day}>
+                  <line
+                    x1={x}
+                    y1={top}
+                    x2={x}
+                    y2={height - bottom}
+                    className="chart-grid-line chart-grid-vertical"
+                  />
+                  <text
+                    x={x}
+                    y={height - 12}
+                    textAnchor="middle"
+                    className="chart-axis-label"
+                  >
+                    {day}
+                  </text>
+                </g>
+              );
+            })}
+            <path d={pathFor("systolic")} className="chart-line chart-line-systolic" />
+            <path d={pathFor("diastolic")} className="chart-line chart-line-diastolic" />
+            {records.map((record) => {
+              const day = Number(record.recordDate.slice(-2));
+              return (
+                <g key={record.id}>
+                  <circle
+                    cx={xForDay(day)}
+                    cy={yForValue(record.systolic)}
+                    r={4}
+                    className="chart-point chart-point-systolic"
+                  >
+                    <title>
+                      {day}日 上の血圧 {record.systolic} mmHg
+                    </title>
+                  </circle>
+                  <circle
+                    cx={xForDay(day)}
+                    cy={yForValue(record.diastolic)}
+                    r={4}
+                    className="chart-point chart-point-diastolic"
+                  >
+                    <title>
+                      {day}日 下の血圧 {record.diastolic} mmHg
+                    </title>
+                  </circle>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function RecordHistory() {
   const [deleteError, setDeleteError] = useState("");
-  const [today] = useState(localDateString);
+  const today = useLocalDate();
   const query = useQuery({
     queryKey: ["records"],
-    queryFn: getRecords,
+    queryFn: () => getRecords(),
   });
   const queryClient = useQueryClient();
   const deleteMutation = useMutation({
@@ -334,21 +535,32 @@ function RecordHistory() {
                       </Text>
                     </Table.Td>
                     <Table.Td maw={280}>
-                      {record.meals && (
-                        <Text size="sm" lineClamp={2}>
-                          食事：{record.meals}
-                        </Text>
-                      )}
+                      {[
+                        ["朝食", record.breakfast],
+                        ["昼食", record.lunch],
+                        ["夕食", record.dinner],
+                        ["食事（旧記録）", record.legacyMeals],
+                      ]
+                        .filter(([, value]) => value)
+                        .map(([label, value]) => (
+                          <Text key={label} size="sm" lineClamp={2}>
+                            {label}：{value}
+                          </Text>
+                        ))}
                       {record.notes && (
                         <Text size="sm" c="dimmed" lineClamp={2}>
                           備考：{record.notes}
                         </Text>
                       )}
-                      {!record.meals && !record.notes && (
-                        <Text size="sm" c="dimmed">
-                          —
-                        </Text>
-                      )}
+                      {!record.breakfast &&
+                        !record.lunch &&
+                        !record.dinner &&
+                        !record.legacyMeals &&
+                        !record.notes && (
+                          <Text size="sm" c="dimmed">
+                            —
+                          </Text>
+                        )}
                     </Table.Td>
                     <Table.Td>
                       <Button
@@ -400,7 +612,6 @@ function Dashboard() {
                 </Text>
               </div>
             </Group>
-            <UserButton />
           </Group>
         </Container>
       </AppShell.Header>
@@ -418,6 +629,7 @@ function Dashboard() {
                 からだの変化を、無理なく書き留めましょう。
               </Text>
             </Box>
+            <BloodPressureChart />
             <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
               <Card className="entry-card" padding="xl" radius="lg" withBorder>
                 <Title order={2} mb="lg">
@@ -445,23 +657,5 @@ function Dashboard() {
 }
 
 export default function Home() {
-  const { isLoaded, isSignedIn } = useAuth();
-
-  if (!isLoaded) {
-    return (
-      <main className="auth-page">
-        <Skeleton h={320} w="min(100%, 560px)" />
-      </main>
-    );
-  }
-
-  if (!isSignedIn) {
-    return (
-      <main className="auth-page">
-        <SignedOutPanel />
-      </main>
-    );
-  }
-
   return <Dashboard />;
 }
