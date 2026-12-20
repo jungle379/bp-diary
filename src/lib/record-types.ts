@@ -1,3 +1,4 @@
+// レコードの型定義
 export type BloodPressureRecord = {
   id: string;
   recordDate: string;

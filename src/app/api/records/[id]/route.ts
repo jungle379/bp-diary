@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { recordIdSchema, recordInputSchema } from "@/lib/record-schema";
 import { deleteRecord, updateRecord } from "@/lib/record-repository";
 
+// レコードを更新する関数
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -34,6 +35,7 @@ export async function PATCH(
   return NextResponse.json(record);
 }
 
+// レコードを削除する関数
 export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }

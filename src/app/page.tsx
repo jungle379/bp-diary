@@ -27,6 +27,7 @@ import { useForm } from "@mantine/form";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { BloodPressureRecord } from "@/lib/record-types";
 
+// レコードフォームの入力値の型定義
 type RecordFormValues = {
   recordDate: string;
   systolic: string | number;
@@ -37,6 +38,7 @@ type RecordFormValues = {
   notes: string;
 };
 
+// 現在の日付を "YYYY-MM-DD" 形式の文字列で取得する関数
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -52,6 +54,7 @@ function useLocalDate() {
   );
 }
 
+// レコードを取得する関数
 async function getRecords(month?: string): Promise<BloodPressureRecord[]> {
   const url = month ? `/api/records?month=${encodeURIComponent(month)}` : "/api/records";
   const response = await fetch(url);
@@ -61,6 +64,7 @@ async function getRecords(month?: string): Promise<BloodPressureRecord[]> {
   return response.json();
 }
 
+// レコードを保存する関数
 async function saveRecord(values: RecordFormValues) {
   const response = await fetch("/api/records", {
     method: "POST",
@@ -78,6 +82,7 @@ async function saveRecord(values: RecordFormValues) {
   return (await response.json()) as BloodPressureRecord;
 }
 
+// レコードを更新する関数
 async function updateRecord(id: string, values: RecordFormValues) {
   const response = await fetch(`/api/records/${id}`, {
     method: "PATCH",
@@ -95,6 +100,7 @@ async function updateRecord(id: string, values: RecordFormValues) {
   return (await response.json()) as BloodPressureRecord;
 }
 
+// レコードを削除する関数
 async function deleteRecord(id: string) {
   const response = await fetch(`/api/records/${id}`, { method: "DELETE" });
   if (!response.ok) {
@@ -102,6 +108,7 @@ async function deleteRecord(id: string) {
   }
 }
 
+// レコードフォームコンポーネント
 function RecordForm({
   onSaved,
   record,
@@ -239,12 +246,14 @@ function RecordForm({
   );
 }
 
+// 月を変更する関数
 function changeMonth(month: string, offset: number) {
   const [year, monthNumber] = month.split("-").map(Number);
   const date = new Date(Date.UTC(year, monthNumber - 1 + offset, 1));
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
+// 血圧グラフコンポーネント
 function BloodPressureChart() {
   const today = useLocalDate();
   const currentMonth = today.slice(0, 7);
@@ -437,6 +446,7 @@ function BloodPressureChart() {
   );
 }
 
+// 記録履歴コンポーネント
 function RecordHistory() {
   const [deleteError, setDeleteError] = useState("");
   const [editingRecord, setEditingRecord] = useState<BloodPressureRecord | null>(null);
@@ -659,6 +669,7 @@ function RecordHistory() {
   );
 }
 
+// ダッシュボードコンポーネント
 function Dashboard() {
   const [savedMessage, setSavedMessage] = useState("");
 
@@ -724,6 +735,7 @@ function Dashboard() {
   );
 }
 
+// ホームページコンポーネント
 export default function Home() {
   return <Dashboard />;
 }

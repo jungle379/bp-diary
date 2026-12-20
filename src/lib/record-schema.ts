@@ -1,7 +1,7 @@
 import { z } from "zod";
-
+// レコードIDのバリデーションスキーマ
 export const recordIdSchema = z.uuid();
-
+// レコード入力のバリデーションスキーマ
 export const recordInputSchema = z
   .object({
     recordDate: z.iso.date(),
@@ -16,5 +16,5 @@ export const recordInputSchema = z
     message: "上の血圧は下の血圧より高い値を入力してください",
     path: ["diastolic"],
   });
-
+// レコード入力の型定義
 export type RecordInput = z.infer<typeof recordInputSchema>;

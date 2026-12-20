@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { recordInputSchema } from "@/lib/record-schema";
 import { listRecords, saveRecord } from "@/lib/record-repository";
 
+// レコードの一覧を取得する関数
 export async function GET(request: Request) {
   const month = new URL(request.url).searchParams.get("month");
   if (month !== null) {
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json(await listRecords(month ?? undefined));
 }
-
+// レコードを保存する関数
 export async function POST(request: Request) {
   let payload: unknown;
   try {

@@ -3,6 +3,7 @@ import { getDatabase } from "@/lib/db";
 import type { BloodPressureRecord } from "@/lib/record-types";
 import type { RecordInput } from "@/lib/record-schema";
 
+// レコードのデータベース行を BloodPressureRecord 型に変換する関数
 function toRecord(row: Record<string, unknown>): BloodPressureRecord {
   return {
     id: String(row.id),
@@ -17,6 +18,7 @@ function toRecord(row: Record<string, unknown>): BloodPressureRecord {
   };
 }
 
+// レコードを取得する関数
 async function getRecord(id: string): Promise<BloodPressureRecord> {
   const result = await getDatabase().execute({
     sql: `SELECT id, record_date, systolic, diastolic, breakfast, lunch, dinner, meals, notes
@@ -33,6 +35,7 @@ async function getRecord(id: string): Promise<BloodPressureRecord> {
   return toRecord(row);
 }
 
+// レコードの一覧を取得する関数
 export async function listRecords(month?: string): Promise<BloodPressureRecord[]> {
   const result = month
     ? await getDatabase().execute({
@@ -60,6 +63,7 @@ export async function listRecords(month?: string): Promise<BloodPressureRecord[]
   return result.rows.map((row) => toRecord(row));
 }
 
+// レコードを保存する関数
 export async function saveRecord(record: RecordInput): Promise<BloodPressureRecord> {
   const database = getDatabase();
   const existingResult = await database.execute({
@@ -109,6 +113,7 @@ export async function saveRecord(record: RecordInput): Promise<BloodPressureReco
   return getRecord(recordId);
 }
 
+// レコードを更新する関数
 export async function updateRecord(
   id: string,
   record: RecordInput
@@ -133,6 +138,7 @@ export async function updateRecord(
   return result.rowsAffected === 0 ? null : getRecord(id);
 }
 
+// レコードを削除する関数
 export async function deleteRecord(id: string): Promise<boolean> {
   const result = await getDatabase().execute({
     sql: "DELETE FROM blood_pressure_records WHERE id = ?",
