@@ -97,15 +97,21 @@ textarea {
   stroke-linejoin: round;
 }
 
-.chart-line-systolic,
-.chart-point-systolic {
+.chart-line-systolic {
   stroke: #2f806f;
+  fill: none;
+}
+
+.chart-point-systolic {
   fill: #2f806f;
 }
 
-.chart-line-diastolic,
-.chart-point-diastolic {
+.chart-line-diastolic {
   stroke: #d97742;
+  fill: none;
+}
+
+.chart-point-diastolic {
   fill: #d97742;
 }
 

@@ -450,6 +450,7 @@ function BloodPressureChart() {
 function RecordHistory() {
   const [deleteError, setDeleteError] = useState("");
   const [editingRecord, setEditingRecord] = useState<BloodPressureRecord | null>(null);
+  const [missedDatesOpened, setMissedDatesOpened] = useState(false);
   const today = useLocalDate();
   const query = useQuery({
     queryKey: ["records"],
@@ -466,10 +467,20 @@ function RecordHistory() {
   });
 
   const records = query.data ?? [];
-  const recentCount = records.filter((record) => {
-    const age = Date.parse(today) - Date.parse(record.recordDate);
-    return age >= 0 && age < 7 * 24 * 60 * 60 * 1000;
-  }).length;
+  const month = today.slice(0, 7);
+  const recordedDates = new Set(records.map((record) => record.recordDate));
+  const missedDates = today
+    ? Array.from({ length: Number(today.slice(-2)) }, (_, index) => {
+        return `${month}-${String(index + 1).padStart(2, "0")}`;
+      }).filter((date) => !recordedDates.has(date))
+    : [];
+  const monthLabel = month
+    ? new Intl.DateTimeFormat("ja-JP", {
+        year: "numeric",
+        month: "long",
+        timeZone: "UTC",
+      }).format(new Date(`${month}-01T00:00:00Z`))
+    : "";
 
   return (
     <Stack gap="lg">
@@ -492,16 +503,48 @@ function RecordHistory() {
           />
         )}
       </Modal>
+      <Modal
+        opened={missedDatesOpened}
+        onClose={() => setMissedDatesOpened(false)}
+        title={`${monthLabel}の未計測日`}
+        centered
+      >
+        {query.isError ? (
+          <Alert color="red" title="記録を読み込めませんでした">
+            {query.error.message}
+          </Alert>
+        ) : missedDates.length === 0 ? (
+          <Text c="dimmed">未計測日はありません。</Text>
+        ) : (
+          <Stack gap="xs">
+            {missedDates.map((date) => (
+              <Text key={date}>{date}</Text>
+            ))}
+          </Stack>
+        )}
+      </Modal>
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <Card className="stat-card" padding="lg" radius="lg" withBorder>
-          <Text c="dimmed" size="sm">
-            記録した日数（直近7日）
-          </Text>
-          <Group align="baseline" gap={6} mt={6}>
-            <Text size="2rem" fw={700}>
-              {query.isLoading ? "—" : recentCount}
-            </Text>
-            <Text c="dimmed">日</Text>
+          <Group justify="space-between" align="center">
+            <div>
+              <Text c="dimmed" size="sm">
+                当月のはかり忘れ
+              </Text>
+              <Group align="baseline" gap={6} mt={6}>
+                <Text size="2rem" fw={700}>
+                  {query.isLoading || query.isError || !today ? "—" : missedDates.length}
+                </Text>
+                <Text c="dimmed">日</Text>
+              </Group>
+            </div>
+            <Button
+              variant="subtle"
+              size="xs"
+              disabled={query.isLoading || query.isError || !today}
+              onClick={() => setMissedDatesOpened(true)}
+            >
+              日付を見る
+            </Button>
           </Group>
         </Card>
         <Card className="stat-card" padding="lg" radius="lg" withBorder>
